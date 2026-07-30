@@ -1,0 +1,25 @@
+[project]
+name = "graph-rag"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Abdul Rehman", email = "m.abdulrehman.shoukat@gmial.com" }
+]
+requires-python = ">=3.11"
+dependencies = [
+    "langchain>=1.3.14",
+    "langchain-community>=0.4.2",
+    "neo4j>=6.2.0",
+    "pymupdf>=1.28.0",
+    "python-dotenv>=1.2.2",
+    "requests>=2.34.2",
+]
+
+[project.scripts]
+graph-rag = "graph_rag.main:run"
+
+[build-system]
+requires = ["uv_build>=0.10.11,<0.11.0"]
+build-backend = "uv_build"
+
