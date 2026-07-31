@@ -35,7 +35,7 @@ def extract_triplets(chunk_text: str) -> list:
     }
 
     try:
-        response = requests.post(settings.ollama_url, json=payload, timeout=60)
+        response = requests.post(settings.ollama_url, json=payload, timeout=120)
         response.raise_for_status()
         content = response.json()["choices"][0]["message"]["content"].strip()
 

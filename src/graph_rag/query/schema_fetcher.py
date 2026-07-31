@@ -1,6 +1,7 @@
 from neo4j import GraphDatabase
 from graph_rag.core.config import settings
 
+_schema_cache = None
 
 def fetch_schema() -> dict:
     driver = GraphDatabase.driver(
@@ -31,7 +32,14 @@ def fetch_schema() -> dict:
         schema["sample_nodes"] = [record["name"] for record in result]
 
     driver.close()
-    print(f"[SCHEMA] {len(schema['node_labels'])} labels, "
-          f"{len(schema['relationship_types'])} rel types, "
-          f"{len(schema['sample_nodes'])} sample nodes")
+    schema_cache = schema
+    print(f"[SCHEMA] Cached — {len(schema['node_labels'])} labels, "
+          f"{len(schema['relationship_types'])} unique rel types")
+    
     return schema
+
+def invalidate_cache():
+    """Call this after new ingestion so schema is refreshed."""
+    global _schema_cache
+    _schema_cache = None
+    print("[SCHEMA] Cache invalidated")

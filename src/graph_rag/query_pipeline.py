@@ -5,7 +5,7 @@ from graph_rag.query.query_optimizer import optimize
 from graph_rag.query.answer_generator import generate_answer
 
 INTENT_PROMPT = """You are a query classifier.
-Decide if the user's question is relevant to a company document (HR policy, harassment policy, employee handbook, workplace rules, company roles, employees, policies).
+Decide if the user's question is relevant to a company document (HR policy, harassment policy, employee handbook, workplace rules, company roles, employees, policies, services).
 The company name is Nextbridge, also known as NXB or NextBridge Ltd.
 Reply with only one word: YES or NO
 Question: {question}"""

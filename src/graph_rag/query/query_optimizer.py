@@ -44,16 +44,6 @@ Question: who is the CEO of Nextbridge?
   "root_forms": ["ceo", "chief", "executive", "founder", "director", "leader", "head"]
 }}
 
-Question: what is the leave policy?
-{{
-  "intent": "find_policy",
-  "question_type": "what",
-  "primary_entity": "leave",
-  "keywords": ["leave", "policy"],
-  "synonyms": ["vacation", "annual leave", "sick leave", "time off", "absence"],
-  "root_forms": ["leave", "policy", "vacation", "annual", "sick", "absence", "time"]
-}}
-
 Question: {question}
 """
 
@@ -70,7 +60,6 @@ def analyze_query(question: str) -> dict:
         response.raise_for_status()
         content = response.json()["choices"][0]["message"]["content"].strip()
 
-        # clean markdown fences
         if content.startswith("```"):
             content = content.split("```")[1]
             if content.startswith("json"):
@@ -78,8 +67,6 @@ def analyze_query(question: str) -> dict:
 
         analysis = json.loads(content)
         print(f"[OPTIMIZER] Intent: {analysis.get('intent')} | Entity: {analysis.get('primary_entity')}")
-        print(f"[OPTIMIZER] Keywords: {analysis.get('keywords')}")
-        print(f"[OPTIMIZER] Synonyms: {analysis.get('synonyms')}")
         print(f"[OPTIMIZER] Root forms: {analysis.get('root_forms')}")
         return analysis
 
@@ -88,11 +75,7 @@ def analyze_query(question: str) -> dict:
 
 
 # ─── STEP 2: STRATEGY BUILDER ────────────────────────────
-def build_strategies(analysis: dict) -> list[dict]:
-    """
-    Build multiple Cypher strategies based on analysis.
-    Each strategy has a name and a cypher query.
-    """
+def build_strategies(analysis: dict, schema: dict) -> list[dict]:
     strategies = []
     root_forms = analysis.get("root_forms", [])
     keywords = analysis.get("keywords", [])
@@ -108,10 +91,22 @@ def build_strategies(analysis: dict) -> list[dict]:
         })
         return strategies
 
-    # ── Strategy 1: search in subject node (a.name) ──
+    # find matching relation types from schema — no LLM guessing
+    matching_rel_types = [
+        rel for rel in schema["relationship_types"]
+        if any(term in rel.lower() for term in all_terms)
+    ]
+    print(f"[OPTIMIZER] Matching rel types from schema: {matching_rel_types[:10]}")
+
+    # build WHERE conditions
     subject_conditions = " OR ".join(
         [f"toLower(a.name) CONTAINS '{term}'" for term in all_terms]
     )
+    object_conditions = " OR ".join(
+        [f"toLower(b.name) CONTAINS '{term}'" for term in all_terms]
+    )
+
+    # ── Strategy 1: subject search ──
     strategies.append({
         "name": "subject_search",
         "cypher": f"""MATCH (a:Entity)-[r:RELATION]->(b:Entity)
@@ -119,10 +114,7 @@ WHERE {subject_conditions}
 RETURN a.name, r.type, b.name LIMIT 30"""
     })
 
-    # ── Strategy 2: search in object node (b.name) ──
-    object_conditions = " OR ".join(
-        [f"toLower(b.name) CONTAINS '{term}'" for term in all_terms]
-    )
+    # ── Strategy 2: object search ──
     strategies.append({
         "name": "object_search",
         "cypher": f"""MATCH (a:Entity)-[r:RELATION]->(b:Entity)
@@ -130,38 +122,37 @@ WHERE {object_conditions}
 RETURN a.name, r.type, b.name LIMIT 30"""
     })
 
-    # ── Strategy 3: search in relationship type ──
-    rel_conditions = " OR ".join(
-        [f"toLower(r.type) CONTAINS '{term}'" for term in all_terms]
-    )
-    strategies.append({
-        "name": "relation_search",
-        "cypher": f"""MATCH (a:Entity)-[r:RELATION]->(b:Entity)
-WHERE {rel_conditions}
+    # ── Strategy 3: relation type search from actual schema ──
+    if matching_rel_types:
+        rel_list = ", ".join([f"'{r}'" for r in matching_rel_types[:20]])
+        strategies.append({
+            "name": "relation_type_search",
+            "cypher": f"""MATCH (a:Entity)-[r:RELATION]->(b:Entity)
+WHERE r.type IN [{rel_list}]
 RETURN a.name, r.type, b.name LIMIT 30"""
-    })
+        })
 
-    # ── Strategy 4: intent-specific ──
+    # ── Strategy 4: intent specific ──
     if intent == "find_role":
-        # for who questions, search b.name only (roles are usually objects)
-        role_conditions = " OR ".join(
-            [f"toLower(b.name) CONTAINS '{term}'" for term in all_terms]
-        )
         strategies.append({
             "name": "role_search",
             "cypher": f"""MATCH (a:Entity)-[r:RELATION]->(b:Entity)
-WHERE r.type = 'HAS_ROLE' AND ({role_conditions})
+WHERE r.type = 'HAS_ROLE' AND ({object_conditions})
 RETURN a.name, r.type, b.name LIMIT 30"""
         })
 
     elif intent == "find_policy":
-        strategies.append({
-            "name": "policy_search",
-            "cypher": f"""MATCH (a:Entity)-[r:RELATION]->(b:Entity)
-WHERE r.type IN ['HAS_POLICY', 'DEFINES', 'INCLUDES', 'APPLIES_TO', 'PROHIBITS']
+        policy_rels = [r for r in schema["relationship_types"]
+                      if any(x in r for x in ["POLICY", "DEFINES", "INCLUDES", "APPLIES", "PROHIBIT"])]
+        if policy_rels:
+            rel_list = ", ".join([f"'{r}'" for r in policy_rels[:20]])
+            strategies.append({
+                "name": "policy_search",
+                "cypher": f"""MATCH (a:Entity)-[r:RELATION]->(b:Entity)
+WHERE r.type IN [{rel_list}]
 AND ({subject_conditions} OR {object_conditions})
 RETURN a.name, r.type, b.name LIMIT 30"""
-        })
+            })
 
     print(f"[OPTIMIZER] Built {len(strategies)} strategies")
     return strategies
@@ -169,14 +160,13 @@ RETURN a.name, r.type, b.name LIMIT 30"""
 
 # ─── STEP 3: MULTI EXECUTOR ──────────────────────────────
 def execute_strategies(strategies: list[dict]) -> list[dict]:
-    """Run all strategies and collect results with source tracking."""
     driver = GraphDatabase.driver(
         settings.neo4j_uri,
         auth=(settings.neo4j_user, settings.neo4j_password)
     )
 
     all_results = []
-    seen = set()  # for deduplication
+    seen = set()
 
     try:
         with driver.session() as session:
@@ -193,7 +183,6 @@ def execute_strategies(strategies: list[dict]) -> list[dict]:
                             relation = record.get(keys[1], "")
                             obj = record.get(keys[2], "")
 
-                            # deduplicate by triplet signature
                             signature = f"{subject}|{relation}|{obj}"
                             if signature not in seen:
                                 seen.add(signature)
@@ -217,23 +206,18 @@ def execute_strategies(strategies: list[dict]) -> list[dict]:
 
 # ─── STEP 4: RESULT RANKER ───────────────────────────────
 def rank_results(results: list[dict], analysis: dict) -> list[dict]:
-    """
-    Score each result by how many search terms it matches.
-    Higher score = more relevant.
-    """
     all_terms = set(
         analysis.get("root_forms", []) +
         analysis.get("keywords", []) +
         analysis.get("synonyms", [])
     )
 
-    # strategy priority scores
     strategy_scores = {
         "role_search": 4,
         "policy_search": 3,
+        "relation_type_search": 3,
         "subject_search": 2,
         "object_search": 2,
-        "relation_search": 1,
         "fallback_all": 0
     }
 
@@ -245,38 +229,26 @@ def rank_results(results: list[dict], analysis: dict) -> list[dict]:
             result["object"].lower()
         )
 
-        # score by term matches
         for term in all_terms:
             if term.lower() in searchable:
                 score += 1
 
-        # boost by strategy priority
         score += strategy_scores.get(result["source_strategy"], 0)
-
         result["score"] = score
 
-    # sort by score descending
     ranked = sorted(results, key=lambda x: x["score"], reverse=True)
-
     print(f"[RANKER] Top result score: {ranked[0]['score'] if ranked else 0}")
-    return ranked[:30]  # return top 30
+    return ranked[:30]
 
 
 # ─── MAIN OPTIMIZER FUNCTION ─────────────────────────────
 def optimize(question: str, schema: dict) -> list[dict]:
-    # 1. analyze
     analysis = analyze_query(question)
-
-    # 2. build strategies
-    strategies = build_strategies(analysis)
-
-    # 3. execute all
+    strategies = build_strategies(analysis, schema)
     results = execute_strategies(strategies)
 
     if not results:
         return []
 
-    # 4. rank
     ranked = rank_results(results, analysis)
-
     return ranked
