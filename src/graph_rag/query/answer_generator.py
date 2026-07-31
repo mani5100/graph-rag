@@ -2,28 +2,35 @@ import requests
 from graph_rag.core.config import settings
 from graph_rag.core.exceptions import AnswerGenerationError
 
-ANSWER_PROMPT = """You are a helpful assistant.
+ANSWER_PROMPT = """You are a helpful assistant answering questions about a company's documents.
+Answer the question using ONLY the facts below.
+Facts are ordered by relevance — most relevant first.
+Do not say information is unavailable if the facts clearly contain the answer.
+Be direct and confident.
 
-A user asked: {question}
-
-We queried a knowledge graph and got these results:
+Facts:
 {results}
 
-Based only on the results above, give a clear and concise answer to the user's question.
-If results are empty, say that no information was found in the knowledge graph.
-"""
+Question: {question}
+Answer:"""
 
 
-def generate_answer(question: str, results: list) -> str:
+def format_results(results: list[dict]) -> str:
+    lines = []
+    for r in results:
+        relation_text = r["relation"].replace("_", " ").lower()
+        lines.append(f"- {r['subject']} {relation_text} {r['object']}")
+    return "\n".join(lines)
+
+
+def generate_answer(question: str, results: list[dict]) -> str:
     if not results:
         return "No information found in the knowledge graph for your question."
 
-    formatted_results = "\n".join(str(r) for r in results)
+    formatted = format_results(results)
+    print(f"[ANSWER] Sending {len(results)} ranked facts to LLM")
 
-    prompt = ANSWER_PROMPT.format(
-        question=question,
-        results=formatted_results
-    )
+    prompt = ANSWER_PROMPT.format(question=question, results=formatted)
 
     payload = {
         "model": settings.ollama_model,
@@ -32,7 +39,7 @@ def generate_answer(question: str, results: list) -> str:
     }
 
     try:
-        response = requests.post(settings.ollama_url, json=payload, timeout=60)
+        response = requests.post(settings.ollama_url, json=payload, timeout=120)
         response.raise_for_status()
         return response.json()["choices"][0]["message"]["content"].strip()
 

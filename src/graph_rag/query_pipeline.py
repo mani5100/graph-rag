@@ -1,15 +1,13 @@
 import requests
 from graph_rag.core.config import settings
 from graph_rag.query.schema_fetcher import fetch_schema
-from graph_rag.query.cypher_generator import generate_cypher
-from graph_rag.query.query_executor import execute_query
+from graph_rag.query.query_optimizer import optimize
 from graph_rag.query.answer_generator import generate_answer
 
 INTENT_PROMPT = """You are a query classifier.
-Decide if the user's question is relevant to a company document (HR policy, harassment policy, employee handbook, workplace rules).
-
+Decide if the user's question is relevant to a company document (HR policy, harassment policy, employee handbook, workplace rules, company roles, employees, policies).
+The company name is Nextbridge, also known as NXB or NextBridge Ltd.
 Reply with only one word: YES or NO
-
 Question: {question}"""
 
 
@@ -37,8 +35,7 @@ def ask(question: str) -> str:
         return "I can only answer questions related to the company documents loaded into the knowledge graph."
 
     schema = fetch_schema()
-    cypher = generate_cypher(question, schema)
-    results = execute_query(cypher)
-    answer = generate_answer(question, results)
+    ranked_results = optimize(question, schema)
+    answer = generate_answer(question, ranked_results)
 
     return answer

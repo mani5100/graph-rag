@@ -1,5 +1,5 @@
 import os
-from langchain_community.document_loaders import PyMuPDFLoader
+from langchain_pymupdf4llm import PyMuPDF4LLMLoader
 from graph_rag.core.config import settings
 from graph_rag.core.exceptions import DocumentLoadError
 
@@ -16,7 +16,7 @@ def load_documents(pdf_dir: str = settings.pdf_dir):
     for filename in pdf_files:
         path = os.path.join(pdf_dir, filename)
         try:
-            loader = PyMuPDFLoader(path)
+            loader = PyMuPDF4LLMLoader(path,mode="page")
             docs = loader.load()
             print(f"[LOADER] '{filename}' → {len(docs)} pages")
             all_docs.extend(docs)
