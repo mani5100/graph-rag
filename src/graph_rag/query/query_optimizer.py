@@ -4,7 +4,7 @@ from neo4j import GraphDatabase
 from graph_rag.core.config import settings
 from graph_rag.core.exceptions import CypherGenerationError, QueryExecutionError
 
-# ─── STEP 1: QUERY ANALYZER ──────────────────────────────
+# ─── STEP 1: QUERY ANALYZER ──────────────────────────────────────
 ANALYZE_PROMPT = """You are a query analyzer for a knowledge graph search engine.
 Analyze the user's question and return a JSON object with this exact structure:
 
@@ -74,91 +74,93 @@ def analyze_query(question: str) -> dict:
         raise CypherGenerationError(f"Query analysis failed: {e}")
 
 
-# ─── STEP 2: STRATEGY BUILDER ────────────────────────────
+# ─── STEP 2: STRATEGY BUILDER ────────────────────────────────────
 def build_strategies(analysis: dict, schema: dict) -> list[dict]:
     strategies = []
     root_forms = analysis.get("root_forms", [])
     keywords = analysis.get("keywords", [])
     intent = analysis.get("intent", "general")
 
-    # combine all search terms and deduplicate
     all_terms = list(set(root_forms + keywords))
 
     if not all_terms:
         strategies.append({
             "name": "fallback_all",
-            "cypher": "MATCH (a:Entity)-[r:RELATION]->(b:Entity) RETURN a.name, r.type, b.name LIMIT 50"
+            "cypher": "MATCH (a)-[r]->(b) RETURN a.id, type(r), b.id LIMIT 50"
         })
         return strategies
 
-    # find matching relation types from schema — no LLM guessing
+    # find matching rel types from real schema
     matching_rel_types = [
         rel for rel in schema["relationship_types"]
         if any(term in rel.lower() for term in all_terms)
     ]
     print(f"[OPTIMIZER] Matching rel types from schema: {matching_rel_types[:10]}")
 
-    # build WHERE conditions
+    # WHERE conditions using id instead of name
     subject_conditions = " OR ".join(
-        [f"toLower(a.name) CONTAINS '{term}'" for term in all_terms]
+        [f"toLower(a.id) CONTAINS '{term}'" for term in all_terms]
     )
     object_conditions = " OR ".join(
-        [f"toLower(b.name) CONTAINS '{term}'" for term in all_terms]
+        [f"toLower(b.id) CONTAINS '{term}'" for term in all_terms]
     )
 
     # ── Strategy 1: subject search ──
     strategies.append({
         "name": "subject_search",
-        "cypher": f"""MATCH (a:Entity)-[r:RELATION]->(b:Entity)
+        "cypher": f"""MATCH (a)-[r]->(b)
 WHERE {subject_conditions}
-RETURN a.name, r.type, b.name LIMIT 30"""
+RETURN a.id, type(r), b.id LIMIT 30"""
     })
 
     # ── Strategy 2: object search ──
     strategies.append({
         "name": "object_search",
-        "cypher": f"""MATCH (a:Entity)-[r:RELATION]->(b:Entity)
+        "cypher": f"""MATCH (a)-[r]->(b)
 WHERE {object_conditions}
-RETURN a.name, r.type, b.name LIMIT 30"""
+RETURN a.id, type(r), b.id LIMIT 30"""
     })
 
-    # ── Strategy 3: relation type search from actual schema ──
+    # ── Strategy 3: relation type search ──
     if matching_rel_types:
-        rel_list = ", ".join([f"'{r}'" for r in matching_rel_types[:20]])
+        safe_rels = [r.replace("'", "\\'") for r in matching_rel_types[:20]]
+        rel_list = ", ".join([f"'{r}'" for r in safe_rels])
         strategies.append({
             "name": "relation_type_search",
-            "cypher": f"""MATCH (a:Entity)-[r:RELATION]->(b:Entity)
-WHERE r.type IN [{rel_list}]
-RETURN a.name, r.type, b.name LIMIT 30"""
+            "cypher": f"""MATCH (a)-[r]->(b)
+WHERE type(r) IN [{rel_list}]
+RETURN a.id, type(r), b.id LIMIT 30"""
         })
 
     # ── Strategy 4: intent specific ──
     if intent == "find_role":
         strategies.append({
             "name": "role_search",
-            "cypher": f"""MATCH (a:Entity)-[r:RELATION]->(b:Entity)
-WHERE r.type = 'HAS_ROLE' AND ({object_conditions})
-RETURN a.name, r.type, b.name LIMIT 30"""
+            "cypher": f"""MATCH (a)-[r]->(b)
+WHERE type(r) = 'HAS_ROLE' AND ({object_conditions})
+RETURN a.id, type(r), b.id LIMIT 30"""
         })
 
     elif intent == "find_policy":
-        policy_rels = [r for r in schema["relationship_types"]
-                      if any(x in r for x in ["POLICY", "DEFINES", "INCLUDES", "APPLIES", "PROHIBIT"])]
+        policy_rels = [
+            r for r in schema["relationship_types"]
+            if any(x in r for x in ["POLICY", "DEFINES", "INCLUDES", "APPLIES", "PROHIBIT"])
+        ]
         if policy_rels:
-            rel_list = ", ".join([f"'{r}'" for r in policy_rels[:20]])
+            safe_rels = [r.replace("'", "\\'") for r in policy_rels[:20]]
+            rel_list = ", ".join([f"'{r}'" for r in safe_rels])
             strategies.append({
                 "name": "policy_search",
-                "cypher": f"""MATCH (a:Entity)-[r:RELATION]->(b:Entity)
-WHERE r.type IN [{rel_list}]
+                "cypher": f"""MATCH (a)-[r]->(b)
+WHERE type(r) IN [{rel_list}]
 AND ({subject_conditions} OR {object_conditions})
-RETURN a.name, r.type, b.name LIMIT 30"""
+RETURN a.id, type(r), b.id LIMIT 30"""
             })
 
     print(f"[OPTIMIZER] Built {len(strategies)} strategies")
     return strategies
 
-
-# ─── STEP 3: MULTI EXECUTOR ──────────────────────────────
+# ─── STEP 3: MULTI EXECUTOR ──────────────────────────────────────
 def execute_strategies(strategies: list[dict]) -> list[dict]:
     driver = GraphDatabase.driver(
         settings.neo4j_uri,
@@ -204,7 +206,7 @@ def execute_strategies(strategies: list[dict]) -> list[dict]:
     return all_results
 
 
-# ─── STEP 4: RESULT RANKER ───────────────────────────────
+# ─── STEP 4: RESULT RANKER ───────────────────────────────────────
 def rank_results(results: list[dict], analysis: dict) -> list[dict]:
     all_terms = set(
         analysis.get("root_forms", []) +
@@ -221,12 +223,15 @@ def rank_results(results: list[dict], analysis: dict) -> list[dict]:
         "fallback_all": 0
     }
 
+    HIGH_SIGNAL_RELS = {"REPORTS_TO", "HAS_ROLE", "MANAGES", "LEADS", "IS_CEO_OF"}
+
     for result in results:
         score = 0
+
         searchable = (
-            result["subject"].lower() + " " +
-            result["relation"].lower() + " " +
-            result["object"].lower()
+            str(result["subject"]).lower() + " " +
+            str(result["relation"]).lower() + " " +
+            str(result["object"]).lower()
         )
 
         for term in all_terms:
@@ -234,6 +239,11 @@ def rank_results(results: list[dict], analysis: dict) -> list[dict]:
                 score += 1
 
         score += strategy_scores.get(result["source_strategy"], 0)
+
+        # boost high-signal relationship types
+        if result["relation"] in HIGH_SIGNAL_RELS:
+            score += 3
+
         result["score"] = score
 
     ranked = sorted(results, key=lambda x: x["score"], reverse=True)
@@ -241,7 +251,7 @@ def rank_results(results: list[dict], analysis: dict) -> list[dict]:
     return ranked[:30]
 
 
-# ─── MAIN OPTIMIZER FUNCTION ─────────────────────────────
+# ─── MAIN OPTIMIZER FUNCTION ─────────────────────────────────────
 def optimize(question: str, schema: dict) -> list[dict]:
     analysis = analyze_query(question)
     strategies = build_strategies(analysis, schema)

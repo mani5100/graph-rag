@@ -1,50 +1,36 @@
-import json
-import requests
+from langchain_openai import ChatOpenAI
+from langchain_experimental.graph_transformers import LLMGraphTransformer
 from graph_rag.core.config import settings
-from graph_rag.core.exceptions import ExtractionError
-
-EXTRACTION_PROMPT = """You are a knowledge graph extractor.
-From the text below, extract factual triplets in this exact JSON format:
-
-[
-  {{"subject": "Entity A", "relation": "RELATION_NAME", "object": "Entity B"}},
-  ...
-]
-
-Rules:
-- Subject and object are entities (people, roles, teams, policies, benefits, departments)
-- Relation is uppercase snake_case (e.g. REPORTS_TO, HAS_POLICY, BELONGS_TO, DEFINES)
-- Only extract clear factual relationships
-- Return ONLY the JSON array, no explanation
-
-Text:
-{text}
-"""
 
 
-def extract_triplets(chunk_text: str) -> list:
-    payload = {
-        "model": settings.ollama_model,
-        "messages": [
-            {
-                "role": "user",
-                "content": EXTRACTION_PROMPT.format(text=chunk_text)
-            }
-        ],
-        "temperature": 0
-    }
+def get_transformer() -> LLMGraphTransformer:
+    llm = ChatOpenAI(
+        base_url=settings.ollama_base_url,
+        api_key="ollama",
+        model=settings.ollama_model,
+        temperature=0,
+    )
 
-    try:
-        response = requests.post(settings.ollama_url, json=payload, timeout=120)
-        response.raise_for_status()
-        content = response.json()["choices"][0]["message"]["content"].strip()
+    return LLMGraphTransformer(llm=llm)
 
-        if content.startswith("```"):
-            content = content.split("```")[1]
-            if content.startswith("json"):
-                content = content[4:]
 
-        return json.loads(content)
+def extract_graph_documents(chunks: list) -> list:
+    transformer = get_transformer()
+    total = len(chunks)
+    graph_docs = []
 
-    except Exception as e:
-        raise ExtractionError(f"Triplet extraction failed: {e}")
+    print(f"[EXTRACTOR] Processing {total} chunks...")
+
+    for i, chunk in enumerate(chunks, 1):
+        try:
+            result = transformer.convert_to_graph_documents([chunk])
+            graph_docs.extend(result)
+            nodes = len(result[0].nodes) if result else 0
+            rels = len(result[0].relationships) if result else 0
+            print(f"  [{i}/{total}] nodes={nodes} rels={rels}")
+        except Exception as e:
+            print(f"  [{i}/{total}] FAILED: {e}")
+            continue
+
+    print(f"[EXTRACTOR] Done. {len(graph_docs)} graph documents extracted.")
+    return graph_docs
