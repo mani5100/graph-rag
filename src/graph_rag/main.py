@@ -8,17 +8,17 @@ from graph_rag.query.schema_fetcher import invalidate_cache
 from graph_rag.query_pipeline import ask
 
 
+from graph_rag.deduplication import deduplicate
+
 def ingest():
     docs = load_documents()
     if not docs:
         return
 
     chunks = split_documents(docs)
-
     graph_docs = extract_graph_documents(chunks)
-
     write_graph_documents(graph_docs)
-
+    deduplicate()           # ← new step
     invalidate_cache()
 
     print(f"\n[DONE] {len(graph_docs)} graph documents written to Neo4j")

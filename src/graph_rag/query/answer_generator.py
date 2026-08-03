@@ -2,18 +2,18 @@ import requests
 from graph_rag.core.config import settings
 from graph_rag.core.exceptions import AnswerGenerationError
 
-ANSWER_PROMPT = """You are a helpful assistant answering questions about a company's documents.
-Answer the question using ONLY the facts below.
-Facts are ordered by relevance — most relevant first.
-Do not say information is unavailable if the facts clearly contain the answer.
-Be direct and confident.
+ANSWER_PROMPT = """You are a helpful HR assistant answering questions about a company's documents.
+You are given a set of knowledge graph facts as context.
+Use these facts to write a detailed, well-structured answer.
+Elaborate on each point — do not just list facts, explain them.
+Use bullet points or sections where appropriate.
+If multiple aspects of the topic are covered, address each one.
 
 Facts:
 {results}
 
 Question: {question}
 Answer:"""
-
 
 def format_results(results: list[dict]) -> str:
     lines = []
