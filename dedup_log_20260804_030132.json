@@ -1,0 +1,226 @@
+[
+  {
+    "zone": "audit",
+    "score": 0.9394,
+    "id1": "A.13.2.1",
+    "id2": "A.13.2.2",
+    "canonical": "A.13.2.1",
+    "status": "merged"
+  },
+  {
+    "zone": "audit",
+    "score": 0.9186,
+    "id1": "February 28 2024",
+    "id2": "March 28, 2024",
+    "canonical": "February 28 2024",
+    "status": "merged"
+  },
+  {
+    "zone": "audit",
+    "score": 0.9146,
+    "id1": "Effectiveness",
+    "id2": "Evaluation Of Effectiveness",
+    "canonical": "Evaluation Of Effectiveness",
+    "status": "merged"
+  },
+  {
+    "zone": "audit",
+    "score": 0.9139,
+    "id1": "Acceptance Of Products And Services",
+    "id2": "Establishing Criteria For Acceptance Of Products And Services",
+    "canonical": "Establishing Criteria For Acceptance Of Products And Services",
+    "status": "merged"
+  },
+  {
+    "zone": "audit",
+    "score": 0.9095,
+    "id1": "Statutory And Regulatory Requirements",
+    "id2": "Statutory Requirements",
+    "canonical": "Statutory And Regulatory Requirements",
+    "status": "merged"
+  },
+  {
+    "zone": "audit",
+    "score": 0.9059,
+    "id1": "Chairman Of The Trustees",
+    "id2": "Trustees",
+    "canonical": "Chairman Of The Trustees",
+    "status": "merged"
+  },
+  {
+    "zone": "audit",
+    "score": 0.9053,
+    "id1": "34713800",
+    "id2": "3482226165",
+    "canonical": "3482226165",
+    "status": "merged"
+  },
+  {
+    "zone": "audit",
+    "score": 0.9034,
+    "id1": "Appropriate Procedures",
+    "id2": "Procedures",
+    "canonical": "Appropriate Procedures",
+    "status": "merged"
+  },
+  {
+    "zone": "audit",
+    "score": 0.9024,
+    "id1": "Documented Information Of The Results Of The Information Security Risk Assessments",
+    "id2": "Documented Information Of The Results Of The Information Security Risk Treatment",
+    "canonical": "Documented Information Of The Results Of The Information Security Risk Assessments",
+    "status": "merged"
+  },
+  {
+    "zone": "audit",
+    "score": 0.9013,
+    "id1": "Quality Management Systems \u2014 Guidelines For Quality Management In Projects",
+    "id2": "Quality Management Systems \u2014 Guidelines For Quality Plans",
+    "canonical": "Quality Management Systems \u2014 Guidelines For Quality Management In Projects",
+    "status": "merged"
+  },
+  {
+    "zone": "audit",
+    "score": 0.9008,
+    "id1": "Mobile Devices",
+    "id2": "Personal Mobile Devices",
+    "canonical": "Personal Mobile Devices",
+    "status": "merged"
+  },
+  {
+    "zone": "audit",
+    "score": 0.8991,
+    "id1": "Permanent Employees",
+    "id2": "Permanent Full-Time Employees",
+    "canonical": "Permanent Full-Time Employees",
+    "status": "merged"
+  },
+  {
+    "zone": "audit",
+    "score": 0.8956,
+    "id1": "34713800",
+    "id2": "34862473",
+    "canonical": "34713800",
+    "status": "merged"
+  },
+  {
+    "zone": "audit",
+    "score": 0.895,
+    "id1": "Monies Of The Fund",
+    "id2": "The Fund",
+    "canonical": "Monies Of The Fund",
+    "status": "merged"
+  },
+  {
+    "zone": "audit",
+    "score": 0.8949,
+    "id1": "Short/Half Day Leave",
+    "id2": "Short/Half Leave",
+    "canonical": "Short/Half Day Leave",
+    "status": "merged"
+  },
+  {
+    "zone": "audit",
+    "score": 0.8943,
+    "id1": "Network/System Administrator",
+    "id2": "System_Administrator",
+    "canonical": "Network/System Administrator",
+    "status": "merged"
+  },
+  {
+    "zone": "audit",
+    "score": 0.893,
+    "id1": "Planning For Quality Management System",
+    "id2": "Quality Management Systems \u2014 Guidelines For Quality Plans",
+    "canonical": "Quality Management Systems \u2014 Guidelines For Quality Plans",
+    "status": "merged"
+  },
+  {
+    "zone": "audit",
+    "score": 0.89,
+    "id1": "Results Of Analysis",
+    "id2": "Results Of Analysis And Evaluation",
+    "canonical": "Results Of Analysis And Evaluation",
+    "status": "merged"
+  },
+  {
+    "zone": "audit",
+    "score": 0.889,
+    "id1": "Laws_And_Regulations",
+    "id2": "Regulations",
+    "canonical": "Laws_And_Regulations",
+    "status": "merged"
+  },
+  {
+    "zone": "audit",
+    "score": 0.8851,
+    "id1": "Product_Provision_Requirements",
+    "id2": "Requirements For Provision Of Products And Services",
+    "canonical": "Requirements For Provision Of Products And Services",
+    "status": "merged"
+  },
+  {
+    "zone": "audit",
+    "score": 0.8849,
+    "id1": "People",
+    "id2": "Persons",
+    "canonical": "Persons",
+    "status": "merged"
+  },
+  {
+    "zone": "audit",
+    "score": 0.8838,
+    "id1": "Secret Authentication Information",
+    "id2": "Use_Of_Secret_Authentication_Information",
+    "canonical": "Use_Of_Secret_Authentication_Information",
+    "status": "merged"
+  },
+  {
+    "zone": "audit",
+    "score": 0.8831,
+    "id1": "Measurement Equipment",
+    "id2": "Measurement Processes And Measuring Equipment",
+    "canonical": "Measurement Processes And Measuring Equipment",
+    "status": "merged"
+  },
+  {
+    "zone": "audit",
+    "score": 0.8827,
+    "id1": "Fl-1, B-2, Block 06, Near Gulshan Chowrangi, Gulshan-E-Iqbal, Karachi",
+    "id2": "Street 2/2, Block-5, Gulshan-E-Iqbal, Karachi",
+    "canonical": "Fl-1, B-2, Block 06, Near Gulshan Chowrangi, Gulshan-E-Iqbal, Karachi",
+    "status": "merged"
+  },
+  {
+    "zone": "audit",
+    "score": 0.8816,
+    "id1": "042-35162546-9 / 35168033",
+    "id2": "042-35710730-35711711",
+    "canonical": "042-35162546-9 / 35168033",
+    "status": "merged"
+  },
+  {
+    "zone": "audit",
+    "score": 0.8816,
+    "id1": "350 Giii Block, M.A. Johar Town, Lahore, Pakistan.",
+    "id2": "427/428 Giv Block, M.A. Johar Town, Lahore, Pakistan.",
+    "canonical": "427/428 Giv Block, M.A. Johar Town, Lahore, Pakistan.",
+    "status": "merged"
+  },
+  {
+    "zone": "audit",
+    "score": 0.8812,
+    "id1": "Sick Leave",
+    "id2": "Sick/ Casual Leave",
+    "canonical": "Sick/ Casual Leave",
+    "status": "merged"
+  },
+  {
+    "zone": "audit",
+    "score": 0.8801,
+    "id1": "Information_Processing_Systems",
+    "id2": "Information_Systems",
+    "canonical": "Information_Processing_Systems",
+    "status": "merged"
+  }
+]

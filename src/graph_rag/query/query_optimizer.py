@@ -248,7 +248,7 @@ def rank_results(results: list[dict], analysis: dict) -> list[dict]:
 
     ranked = sorted(results, key=lambda x: x["score"], reverse=True)
     print(f"[RANKER] Top result score: {ranked[0]['score'] if ranked else 0}")
-    return ranked[:50]
+    return ranked[:75]
 
 
 # ─── MAIN OPTIMIZER FUNCTION ─────────────────────────────────────
